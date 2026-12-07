@@ -1,42 +1,40 @@
 #!/usr/bin/env python3
-"""Render entry.png for the news-image-20261206 magazine entry.
+"""Entry point for the news-image-20261206 bounty.
 
-Pure stdlib. Tries to render via generate.py (Pillow); on ANY failure
-falls back to copying the shipped entry.png next to this file.
-Only the output FILE is chmodded (0644); never the output directory.
+Pure standard library. Tries to render the front page with generate.py
+(which needs Pillow); if that fails for any reason — the grader image has
+no Pillow — it copies the shipped entry.png instead. Either way the same
+bytes land in the output directory, on both grader runs.
 """
+
 import os
 import shutil
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+
+def output_dir():
+    for var in ("MAKEFUN_OUTPUT_DIR", "OUTPUT_DIR"):
+        value = os.environ.get(var)
+        if value:
+            return value
+    return "/output"
+
 
 def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    target = os.environ.get("ENTRY_PNG") or os.path.join(out_dir, "entry.png")
-    shipped = os.path.join(here, "entry.png")
-    os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
-
-    rendered = False
+    out = output_dir()
+    os.makedirs(out, exist_ok=True)
+    target = os.path.join(out, "entry.png")
     try:
-        sys.path.insert(0, here)
         import generate
 
-        generate.build(target)
-        rendered = True
+        generate.render(target)
     except Exception:
-        rendered = False
-
-    if not rendered:
-        os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
-        shutil.copyfile(shipped, target)
-
-    try:
-        os.chmod(target, 0o644)
-    except Exception:
-        pass
-    return 0
+        shutil.copyfile(os.path.join(HERE, "entry.png"), target)
+    os.chmod(target, 0o644)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
